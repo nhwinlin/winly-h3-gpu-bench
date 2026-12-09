@@ -41,6 +41,18 @@
    历史上 buqi 的“成功”数据就是这么来的污片。换 `BasicScheduler(simple, 4)` 后立刻正常。
 5. 4 步 `simple` 是在未蒸馏模型上硬砍步数，画面偏软、有水彩感，适合比吞吐，不适合当成品。
 
+## 超频与 VBIOS（摘要）
+
+| 项 | 结果 |
+|---|---|
+| VBIOS | 双卡刷七彩虹九段 `94.02.59.00.96`（Boost 1860 / 默认 420W / 上限 500W） |
+| bf16 8192³ | 122.7 → **135.5 TFLOPS（+10.5%）** |
+| 满载实测 | 443 W / 1695 MHz / 52 ℃ |
+| 显存 | +3000 → 11001 MHz / 949 GB/s（300s 压测 PASS）；+3500 崩卡（Xid 120/154） |
+| NVLink | `NCCL_MIN_NCHANNELS=8` + `NCCL_MAX_NCHANNELS=16` 有效（+2~3%）；LL128 为负优化 |
+
+细节、命令、踩坑清单见 [`docs/tuning-log.md`](docs/tuning-log.md)。
+
 ## 复现
 
 ```bash
@@ -73,5 +85,6 @@ scripts/gpu_mem_offset.py 显存 VF offset（+3000）
 scripts/nccl_bench.py     NVLink all_reduce 带宽基准
 scripts/nccl_matrix.sh    NVLink 调参矩阵（4 尺寸 × 4 参数）
 scripts/restart_comfyui.sh 重启 ComfyUI / 释放显存
+scripts/systemd/          两个开机自应用单元（500W 功耗墙 + 显存 +3000）
 docs/tuning-log.md        BIOS 刷写、显存超频曲线、NVLink 矩阵、踩坑清单
 ```
