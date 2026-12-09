@@ -48,6 +48,19 @@
 完整报告：[`docs/nightly-2026-12-10.md`](docs/nightly-2026-12-10.md)；
 HyperFlow INT8 与 SP 不相容的根因：[`docs/hyperflow-buqi-incompat.md`](docs/hyperflow-buqi-incompat.md)。
 
+## 2026-12-10 深夜：三项后续优化（三个负结果 + 一条更正）
+
+- **解码双卡并行：走不通**。`cuda:1` 那 ~21 GB 是 buqi SP 自己常驻的，comfy 根本收不回来；
+  双 VAE 并行两次 `cudaErrorIllegalAddress` 崩进程；batch 合并解码 22.84 s vs 串行 23.02 s 持平，
+  还会让 `306` 报 `assembly_plan` 不匹配。解码只能留在 cuda:0。
+- **TE 合并批编码：上限只有 ~3.0 s（4%）**。真账：两段 TE 5.34 + 4.50 s，合并只省第二次。暂缓。
+- **`chunks >= 4` 卡死：当前栈已不复现**。4×5s、4×10s、6×5s、fp32 VAE+cache Auto、
+  chunks 与 timeline 段数不匹配，五组用例全部跑通，一次 155 W 自旋签名都没出现。历史记录保留但作废。
+- **真开销：每个 chunk 都要把 20 GB 权重重新 staged 一次**。同样 20 s 片，2×10s = 80.24 s，
+  4×5s = 105.1 s（多花 25 s）。**生产口径直接定死：按 10 秒一段切。**
+
+完整实测与取证：[`docs/decode-and-chunks-2026-12-10.md`](docs/decode-and-chunks-2026-12-10.md)。
+
 ## 结论
 
 1. **buqi 最快，且是真正在双卡上算的**（Ulysses 把 56 个注意力头切两半，两卡显存都吃满）。
@@ -89,6 +102,9 @@ python bench/bench_all.py mode=distorch frames=124 sigma=simple tag=multigpu_124
 python bench/bench_ref2v.py tag=r2v_20s steps=3 chunks=2 chunk_sec=10.0 cache=Off \
        lora=minimax_h3_ref2v_turbo_4step_v0.1_comfyui_resized_avg_rank_21_bf16.safetensors
 
+python bench/bench_ref2v_segs.py tag=mis42 steps=3 chunks=4 segs=2 chunk_sec=5.0 cache=Off \
+       lora=minimax_h3_ref2v_turbo_4step_v0.1_comfyui_resized_avg_rank_21_bf16.safetensors
+
 python bench/contact_sheet.py "/media/winly/新加卷/ComfyUI/output/bench" /tmp/bench_grid.png
 ```
 
@@ -105,9 +121,10 @@ python bench/contact_sheet.py "/media/winly/新加卷/ComfyUI/output/bench" /tmp
 bench/bench_all.py        buqi / MultiGPU / DisTorch2 通用基准器（simple | hyperflow sigma）
 bench/bench_ray.py        raylight / xDiT 基准器（Ulysses 与 Ring 两种切法）
 bench/bench_ref2v.py      ref2v 生产形态基准器（SP loader + Turbo LoRA + Director/Continuum 接线）
+bench/bench_ref2v_segs.py 同上，但 chunks 与 timeline 段数可分离（复现段数不匹配形态）
 bench/node_timing_hook.py 节点级耗时探针（drop-in custom_nodes）
 bench/contact_sheet.py    样片抽帧拼对比图
-bench/results.csv         四模式 + ref2v 步数/长度实测数据
+bench/results.csv         四模式 + ref2v 步数/长度 + 深夜解码/分块实测数据
 scripts/gpu_mem_offset.py 显存 VF offset（+3000）
 scripts/nccl_bench.py     NVLink all_reduce 带宽基准
 scripts/nccl_matrix.sh    NVLink 调参矩阵（4 尺寸 × 4 参数）
@@ -116,6 +133,7 @@ scripts/start_sp_fp16vae.sh buqi SP world=2 + fp16 VAE 启动器
 scripts/systemd/          两个开机自应用单元（500W 功耗墙 + 显存 +3000）
 docs/tuning-log.md        BIOS 刷写、显存超频曲线、NVLink 矩阵、踩坑清单
 docs/nightly-2026-12-10.md ref2v 生产链路当夜完整报告（环境/接线/数据/坑）
+docs/decode-and-chunks-2026-12-10.md 深夜三项：解码双卡/TE 合并/chunks 卡死（均负结果）
 docs/hyperflow-buqi-incompat.md HyperFlow INT8 × buqi SP 不相容根因
 docs/buqi-integration.md  buqi 接入笔记
 docs/windows-baseline.md  Windows 时期基线数据
