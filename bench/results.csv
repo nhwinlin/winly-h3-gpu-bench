@@ -10,3 +10,14 @@ multigpu,175,simple,75.0,no,DisTorch2 未真正拆卡
 buqi,124,hyperflow4,50.0,yes,废片: HyperFlow sigma 表配 fp8 权重 -> 噪声
 buqi,175,hyperflow4,60.0,yes,废片: 同上
 multigpu,124,hyperflow4,55.1,no,废片: 同上
+ref2v-8step,240,beta-8step,100.6,yes,ref2va pruned int8 convrot + ref2v turbo8 LoRA / 736x416 / cache Auto / fp32 VAE
+ref2v-4step,240,beta-4step,66.0,yes,ref2v turbo4 LoRA / cache Auto / fp32 VAE
+ref2v-3step,240,beta-3step,63.0,yes,同上 3 步
+ref2v-2step,240,beta-2step,57.1,yes,画质不合格: 主峰糊、山体细节塌
+ref2v-4step-fp16vae,240,beta-4step,54.0,yes,--fp16-vae: 解码 27.3 -> 15.5 s
+ref2v-4step-fp16vae-cacheoff,240,beta-4step,51.0,yes,344 cache=Off: 解码降至 12.5 s
+ref2v-3step-10s,240,beta-3step,48.0,yes,cache Off + fp16 VAE / 2 chunks x 5s
+ref2v-3step-15s,360,beta-3step,69.0,yes,3 chunks x 5s
+ref2v-3step-20s-2ch,480,beta-3step,81.1,yes,2 chunks x 10s / 最优 4.05 s per video-second
+ref2v-3step-20s-1ch,480,beta-3step,84.1,yes,1 chunk 20s / TE 只编一次但仍更慢
+ref2v-3step-30s,720,beta-3step,123.1,yes,3 chunks x 10s / 4.10 s per video-second
