@@ -65,7 +65,7 @@
 8. **int8_convrot 与 SP 要看是哪种**：普通预量化 `pruned_int8_convrot` + `weight_dtype=default`
    **可以**正常吃 buqi SP（2026-12-10 已在 ref2va + ref2v Turbo LoRA 上验证）；
    但 HyperFlow 整模型（W8A8 INT8 + low-rank）的 `qkv_proj.weight` 为 None，
-   `cast_bias_weight` 会报 AttributeError，走不通。详见 [`hyperlink-buqi-incompat.md`](hyperlink-buqi-incompat.md)
+   `cast_bias_weight` 会报 AttributeError，走不通。详见 [`docs/hyperflow-buqi-incompat.md`](hyperflow-buqi-incompat.md)
 9. buqi 依赖的 ComfyUI commit `8d534945` 在本仓库不存在；当前版本反而更新（用 `grids` 而非 `shifts`）
    → `comfy/ldm/minimax/model.py` 的 `FinalLayer.forward` 签名尾部补 `, shifts=None` 即兼容
 
