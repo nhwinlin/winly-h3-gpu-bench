@@ -21,3 +21,18 @@ ref2v-3step-15s,360,beta-3step,69.0,yes,3 chunks x 5s
 ref2v-3step-20s-2ch,480,beta-3step,81.1,yes,2 chunks x 10s / 最优 4.05 s per video-second
 ref2v-3step-20s-1ch,480,beta-3step,84.1,yes,1 chunk 20s / TE 只编一次但仍更慢
 ref2v-3step-30s,720,beta-3step,123.1,yes,3 chunks x 10s / 4.10 s per video-second
+ref2v-3step-20s-2ch-base,480,beta-3step,95.2,yes,深夜对照组 base20: 冷态 / 采样 57.6 解码 23.0
+ref2v-3step-20s-2ch-te,480,beta-3step,89.7,yes,te20: TE 计时探针 / 冷态
+dbg20,480,beta-3step,95.0,yes,[VAE_DBG] 分批探针 / batch=33 iters=1 / 整段一次前向
+vmem20,480,beta-3step,89.6,yes,H3_VAE_DECODE_MEM_GB=20 显存预留 / 解码仍 22.87 s 无效
+unl20,480,beta-3step,97.7,yes,H3_DECODE_UNLOAD: 卸载仅 0.13s 且只回收 cuda:0 / 解码 23.54 s 无变化
+enc20,480,beta-3step,89.8,yes,CLIP/VAE encode 计时 / TE 5.34+4.50 s 参考图 0.49 s
+s1_20,480,beta-1step,55.6,yes,1 步反推斜率 12.2 s/step 截距 16.67 s
+stk20,480,beta-3step,0.0,yes,FAIL: H3_DECODE_STACK 合并解码 22.84 s 持平串行 + 306 报 assembly_plan 不匹配
+g2a20,480,beta-3step,0.0,yes,CRASH: H3_DECODE_GPU2 双 VAE 并行 / cuda:1 free 2.53GiB -> cudaErrorIllegalAddress
+g2b20,480,beta-3step,0.0,yes,CRASH: 同上先卸载 / cuda:1 仍 2.53GiB (buqi SP 占用无法回收)
+ref2v-3step-20s-4ch5s,480,beta-3step,105.1,yes,c4hang: 4 chunks x 5s / 采样 68.46 解码 25.45 / 每段重装载 20GB
+ref2v-3step-20s-4ch5s-fp32,480,beta-3step,156.3,yes,old4: 4 chunks x 5s / fp32 VAE + cache Auto / 采样 68.96 解码 75.53
+ref2v-3step-40s-4ch10s,960,beta-3step,162.1,yes,c4b: 4 chunks x 10s / 采样 107.77 解码 46.40 / 4.05 s per video-second
+ref2v-3step-30s-6ch5s,720,beta-3step,141.1,yes,c6: 6 chunks x 5s / 采样 95.18 解码 37.90 / 4.70 s per video-second
+ref2v-3step-20s-4ch-2seg,480,beta-3step,102.1,yes,mis42: chunks=4 但 timeline 只 2 段 / 段数不匹配照样跑通
