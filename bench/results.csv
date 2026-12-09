@@ -1,0 +1,12 @@
+mode,frames,sigma,seconds,gpu1_active,note
+buqi,124,simple,50.0,yes,Ulysses SP world_size=2 / 22.5GB + 20.8GB
+buqi,175,simple,60.0,yes,Ulysses SP world_size=2
+raylight,124,simple,65.0,yes,Ulysses=2 ring=1 cfg=1
+raylight,175,simple,80.1,yes,Ulysses=2 ring=1 cfg=1
+xdit,124,simple,65.0,yes,ring=2 ulysses=1
+xdit,175,simple,75.1,yes,ring=2 ulysses=1
+multigpu,124,simple,55.1,no,DisTorch2 未真正拆卡 (GPU0 22.2GB / GPU1 274MB)
+multigpu,175,simple,75.0,no,DisTorch2 未真正拆卡
+buqi,124,hyperflow4,50.0,yes,废片: HyperFlow sigma 表配 fp8 权重 -> 噪声
+buqi,175,hyperflow4,60.0,yes,废片: 同上
+multigpu,124,hyperflow4,55.1,no,废片: 同上
