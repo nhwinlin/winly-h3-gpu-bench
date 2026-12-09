@@ -49,7 +49,7 @@
 ## 4. 监控
 
 - 自建 Web 面板 `sysmon/server.py`（0.0.0.0:9000）+ Chrome kiosk 启动器
-- GPU Hot（1312）、显存温度走 MMIO 的 `gddr6-temp` + `gddr6-exporter`（127.0.0.1:9200），`vramtemp` 读 metrics.txt
+- GPU Hot（1312）、显存温度走 MMIO 的 `gddr6-temp` + `gddr6-exporter`（127.0.0.1:9200）、`vramtemp` 读 metrics.txt
 - Netdata 已 `disable --now`（浏览器自动恢复会话会误开 127.0.0.1:19999）
 
 ## 5. 踩过的坑（勿重复）
@@ -60,7 +60,7 @@
 4. rmmod `nvidia_drm/nvidia_modeset/nvidia` 被 persistenced/uvm/drm 占用，失败
 5. 远程 `systemctl reboot` 被系统策略硬拦
 6. NVLS / SHARP 需要 NVSwitch，3090 没有
-7. `torchaudio==2.13.0+cu130` 在 PyTorch cu130 索引不存在（最高 2.11.0+cu130）；
+7. `torchaudio==2.13.0+cu130` 在 PyTorch cu130 索引不存在（最高 2.11.0+cu130）。
    现用打补丁的方式让 torchaudio 跳过 CUDA 版本校验（`torchaudio/_extension/utils.py`）
 8. **int8_convrot 与 SP 要看是哪种**：普通预量化 `pruned_int8_convrot` + `weight_dtype=default`
    **可以**正常吃 buqi SP（2026-12-10 已在 ref2va + ref2v Turbo LoRA 上验证）；
@@ -82,5 +82,10 @@
 
 同 20 秒片：旧最优 4 步 + cache Auto + fp32 VAE ≈ 143 s → 现在 **81.1 s（1.77×）**。
 
-另一个必须记住的：**chunks ≥ 4 必卡死**（NCCL 自旋、功耗仅 ~155W）；且 SP 卡死时不要 `kill -9`，
+另一个必须记住的：**chunks ≥ 4 卡死**（NCCL 自旋、功耗仅 ~155W），2026-12-10 深夜用 5 组用例
+（4×5s、4×10s、6×5s、fp32 VAE + cache Auto、chunks 与 timeline 段数不匹配）逐一打，**全部跑通、已不复现**，
+详见 [`decode-and-chunks-2026-12-10.md`](decode-and-chunks-2026-12-10.md)。但 SP 真卡死时仍不要 `kill -9`，
 会把消费卡 CUDA 上下文打成 locked（`GPU is probably locked!`），只能重启整机。
+
+另：每条 20 s 样品占 20 GB 权重会**每个 chunk 重新 staged 一次**，所以同样 20 s 片，
+2×10s 是 80.24 s、4×5s 是 105.1 s。**生产口径按 10 秒一段切。**
