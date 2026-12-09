@@ -1,0 +1,18 @@
+[Unit]
+Description=Apply GDDR6X memory clock VF offset (+3000 MHz) via NVML
+After=nvidia-persistenced.service multi-user.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/python3 /home/winly/sysmon/gpu_mem_offset.py 3000
+
+[Install]
+WantedBy=multi-user.target
+
+# 安装：
+#   sudo cp gpu-mem-offset.service /etc/systemd/system/
+#   sudo systemctl enable --now gpu-mem-offset.service
+# 验证：nvidia-smi -q -d CLOCK | grep -A3 "Max Clocks"   # 显存应到 11001 MHz
+# 注意：+3500 已实测崩卡（GPU1 Xid 120 + Xid 154，掉卡需硬断电），不要往上试。
+#       脚本路径按实际环境改成 gpu_mem_offset.py 所在位置。
