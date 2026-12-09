@@ -62,7 +62,25 @@
 6. NVLS / SHARP 需要 NVSwitch，3090 没有
 7. `torchaudio==2.13.0+cu130` 在 PyTorch cu130 索引不存在（最高 2.11.0+cu130）；
    现用打补丁的方式让 torchaudio 跳过 CUDA 版本校验（`torchaudio/_extension/utils.py`）
-8. **int8_convrot 权重与 buqi SP 不兼容**：`qkv_proj.weight` 为 None，`cast_bias_weight` 报 AttributeError，
-   必须用 fp8_scaled / fp16 / bf16 权重
+8. **int8_convrot 与 SP 要看是哪种**：普通预量化 `pruned_int8_convrot` + `weight_dtype=default`
+   **可以**正常吃 buqi SP（2026-12-10 已在 ref2va + ref2v Turbo LoRA 上验证）；
+   但 HyperFlow 整模型（W8A8 INT8 + low-rank）的 `qkv_proj.weight` 为 None，
+   `cast_bias_weight` 会报 AttributeError，走不通。详见 [`hyperlink-buqi-incompat.md`](hyperlink-buqi-incompat.md)
 9. buqi 依赖的 ComfyUI commit `8d534945` 在本仓库不存在；当前版本反而更新（用 `grids` 而非 `shifts`）
    → `comfy/ldm/minimax/model.py` 的 `FinalLayer.forward` 签名尾部补 `, shifts=None` 即兼容
+
+## 6. 2026-12-10 夜间：ref2v 生产链路提速（buqi SP + 3 步蒸馏）
+
+完整报告见 [`nightly-2026-12-10.md`](nightly-2026-12-10.md)。要点：
+
+| 开关/变更 | 效果 |
+|---|---|
+| `--fp16-vae` | 视频 VAE 解码 ~26 s → ~12.5 s / 240 帧，像素与 fp32 一致 |
+| `344 cache_mode=Auto → Off` | Auto 是磁盘回写，反而多花 ~14 s；生产固定 Off |
+| 步数 4 → 3 | 画质基本无损，每段约省 5 s；2 步画质不合格 |
+| 分块变大（2 × 10s 代替 3 × 5s） | TE 是每段各编一次，段数少就省；20 s / 2×10s 达到 4.05 秒/秒视频 |
+
+同 20 秒片：旧最优 4 步 + cache Auto + fp32 VAE ≈ 143 s → 现在 **81.1 s（1.77×）**。
+
+另一个必须记住的：**chunks ≥ 4 必卡死**（NCCL 自旋、功耗仅 ~155W）；且 SP 卡死时不要 `kill -9`，
+会把消费卡 CUDA 上下文打成 locked（`GPU is probably locked!`），只能重启整机。
