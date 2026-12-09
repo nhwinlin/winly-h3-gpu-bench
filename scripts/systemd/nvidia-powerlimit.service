@@ -1,0 +1,18 @@
+[Unit]
+Description=RTX 3090 persistence mode + power limit 500W
+After=multi-user.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/nvidia-smi -pm 1
+ExecStart=/usr/bin/nvidia-smi -pl 500
+
+[Install]
+WantedBy=multi-user.target
+
+# 安装：
+#   sudo cp nvidia-powerlimit.service /etc/systemd/system/
+#   sudo systemctl enable --now nvidia-powerlimit.service
+# 验证：nvidia-smi --query-gpu=index,power.limit,power.draw,clocks.sm --format=csv
+# 说明：500W 是九段 VBIOS 的上限；没刷九段的话这里只能改到原厂墙上限。
