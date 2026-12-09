@@ -27,6 +27,27 @@
 
 完整数据见 [`bench/results.csv`](bench/results.csv)。样片：`buqi_*_simple_*`、`raylight_*`、`xdit_*`、`multigpu_*_simple_*`。
 
+## 2026-12-10：ref2v 生产链路提速（buqi SP + 3 步蒸馏）
+
+把“能跑”推到“最快出片”：`ref2va_pruned_int8_convrot` 基座 + `ref2v_turbo_4step` LoRA + buqi SP，
+736×416，跑完整生产图接线（Director / Continuum / 缝合 / 出片）。
+
+| 片长 / 分段 | 耗时 | 秒/秒视频 |
+|---|---|---|
+| 10 s（2 × 5s） | 48.0 s | 4.80 |
+| 15 s（3 × 5s） | 69.0 s | 4.60 |
+| **20 s（2 × 10s）** | **81.1 s** | **4.05（最优）** |
+| 30 s（3 × 10s） | 123.1 s | 4.10 |
+
+同一个 20 秒片，旧最优配置（4 步 + cache Auto + fp32 VAE）约 143 s，现在 81.1 s → **1.77×**。
+两个关键开关：`--fp16-vae`（解码 26 → 12.5 s / 240 帧，像素与 fp32 一致）、
+`344 cache_mode=Off`（Auto 是磁盘回写，反而多花 ~14 s）。
+
+节点级分解（10 s 片 / 3 步）：采样节点 31.6 s（其中 TE ≈ 16.3 s、采样 ≈ 10.2 s）、解码 12.4 s、保存 1.3 s。
+
+完整报告：[`docs/nightly-2026-12-10.md`](docs/nightly-2026-12-10.md)；
+HyperFlow INT8 与 SP 不相容的根因：[`docs/hyperflow-buqi-incompat.md`](docs/hyperflow-buqi-incompat.md)。
+
 ## 结论
 
 1. **buqi 最快，且是真正在双卡上算的**（Ulysses 把 56 个注意力头切两半，两卡显存都吃满）。
@@ -57,12 +78,16 @@
 
 ```bash
 bash scripts/restart_comfyui.sh                     # 起 ComfyUI（venv213，带 NCCL 调优）
+bash scripts/start_sp_fp16vae.sh                    # 双卡 SP + fp16 VAE（ref2v 生产用这个）
 
 python bench/bench_all.py mode=buqi     frames=124 sigma=simple tag=buqi_124_simple
 python bench/bench_ray.py mode=raylight frames=124                  tag=raylight_124   # Ulysses
 python bench/bench_ray.py mode=xdit     frames=124                  tag=xdit_124       # Ring
 python bench/bench_all.py mode=distorch frames=124 sigma=simple tag=multigpu_124_simple \
        alloc="cuda:0,9gb;cuda:1,11gb;cpu,*"
+
+python bench/bench_ref2v.py tag=r2v_20s steps=3 chunks=2 chunk_sec=10.0 cache=Off \
+       lora=minimax_h3_ref2v_turbo_4step_v0.1_comfyui_resized_avg_rank_21_bf16.safetensors
 
 python bench/contact_sheet.py "/media/winly/新加卷/ComfyUI/output/bench" /tmp/bench_grid.png
 ```
@@ -79,12 +104,19 @@ python bench/contact_sheet.py "/media/winly/新加卷/ComfyUI/output/bench" /tmp
 ```
 bench/bench_all.py        buqi / MultiGPU / DisTorch2 通用基准器（simple | hyperflow sigma）
 bench/bench_ray.py        raylight / xDiT 基准器（Ulysses 与 Ring 两种切法）
+bench/bench_ref2v.py      ref2v 生产形态基准器（SP loader + Turbo LoRA + Director/Continuum 接线）
+bench/node_timing_hook.py 节点级耗时探针（drop-in custom_nodes）
 bench/contact_sheet.py    样片抽帧拼对比图
-bench/results.csv         四模式 × 两尺寸实测数据
+bench/results.csv         四模式 + ref2v 步数/长度实测数据
 scripts/gpu_mem_offset.py 显存 VF offset（+3000）
 scripts/nccl_bench.py     NVLink all_reduce 带宽基准
 scripts/nccl_matrix.sh    NVLink 调参矩阵（4 尺寸 × 4 参数）
 scripts/restart_comfyui.sh 重启 ComfyUI / 释放显存
+scripts/start_sp_fp16vae.sh buqi SP world=2 + --fp16-vae 启启动器
 scripts/systemd/          两个开机自应用单元（500W 功耗墙 + 显存 +3000）
 docs/tuning-log.md        BIOS 刷写、显存超频曲线、NVLink 矩阵、踩坑清单
+docs/nightly-2026-12-10.md ref2v 生产链路当夜完整报告（环境/接线/数据/坑）
+docs/hyperflow-buqi-incompat.md HyperFlow INT8 × buqi SP 不相容根因
+docs/buqi-integration.md  buqi 接入笔记
+docs/windows-baseline.md  Windows 时期基线数据
 ```
