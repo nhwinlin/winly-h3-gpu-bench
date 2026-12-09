@@ -112,7 +112,7 @@ scripts/gpu_mem_offset.py 显存 VF offset（+3000）
 scripts/nccl_bench.py     NVLink all_reduce 带宽基准
 scripts/nccl_matrix.sh    NVLink 调参矩阵（4 尺寸 × 4 参数）
 scripts/restart_comfyui.sh 重启 ComfyUI / 释放显存
-scripts/start_sp_fp16vae.sh buqi SP world=2 + --fp16-vae 启启动器
+scripts/start_sp_fp16vae.sh buqi SP world=2 + fp16 VAE 启动器
 scripts/systemd/          两个开机自应用单元（500W 功耗墙 + 显存 +3000）
 docs/tuning-log.md        BIOS 刷写、显存超频曲线、NVLink 矩阵、踩坑清单
 docs/nightly-2026-12-10.md ref2v 生产链路当夜完整报告（环境/接线/数据/坑）
