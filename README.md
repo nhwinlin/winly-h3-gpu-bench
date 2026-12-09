@@ -61,6 +61,9 @@ HyperFlow INT8 与 SP 不相容的根因：[`docs/hyperflow-buqi-incompat.md`](d
 
 完整实测与取证：[`docs/decode-and-chunks-2026-12-10.md`](docs/decode-and-chunks-2026-12-10.md)。
 
+下一步（2026-12-11）：根因锁定到 ComfyUI 的 dynamic VRAM 每段重 stage，社区六条开关已收录，
+优先试 `--disable-dynamic-vram`：[`docs/weight-staging-fixes-2026-12-11.md`](docs/weight-staging-fixes-2026-12-11.md)。
+
 ## 结论
 
 1. **buqi 最快，且是真正在双卡上算的**（Ulysses 把 56 个注意力头切两半，两卡显存都吃满）。
@@ -134,6 +137,7 @@ scripts/systemd/          两个开机自应用单元（500W 功耗墙 + 显存 
 docs/tuning-log.md        BIOS 刷写、显存超频曲线、NVLink 矩阵、踩坑清单
 docs/nightly-2026-12-10.md ref2v 生产链路当夜完整报告（环境/接线/数据/坑）
 docs/decode-and-chunks-2026-12-10.md 深夜三项：解码双卡/TE 合并/chunks 卡死（均负结果）
+docs/weight-staging-fixes-2026-12-11.md 每段重 staging 的六条社区解法（选定 --disable-dynamic-vram）
 docs/hyperflow-buqi-incompat.md HyperFlow INT8 × buqi SP 不相容根因
 docs/buqi-integration.md  buqi 接入笔记
 docs/windows-baseline.md  Windows 时期基线数据
